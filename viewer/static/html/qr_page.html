@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="content-wrapper">
+    {% if error_statement %}
+        <div class="alert">
+            <strong>{{ error_statement }}</strong>
+            <button type="button" class="close">
+                <span>&times;</span>
+            </button>
+        </div>
+    {% endif %}
+    
+    <h2>Create QR Codes for Samples</h2>
+    
+    <form action="/received-numqrs" method="POST">
+        <div class="form-group">
+            <h4>Number of QR codes needed</h4>
+            <input type="number" class="form-control" id="num_qrs" 
+                   placeholder="Enter number of QR codes" name="num_qrs" 
+                   value="{{ num_qrs or '' }}" min="1" max="1000" required>
+        </div>
+        
+        <div class="form-group">
+            <h4>Institution Name (2 characters)</h4>
+            <input type="text" class="form-control" id="inst_name" 
+                   placeholder="Enter 2-character institution code" name="inst_name" 
+                   value="{{ inst_name or '' }}" maxlength="2" minlength="2" required>
+        </div>
+        
+        <button type="submit" class="btn-custom">Generate QR Codes</button>
+    </form>
+</div>
+{% endblock %}

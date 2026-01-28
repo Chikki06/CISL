@@ -1,0 +1,34 @@
+Display connected to A 4000, Image loaded from HDD
+
+1. cuda:0 A 4000
+a. Processing folder 1/1: 10909
+Deleted existing szi: 10909.szi
+  BSQ Load Time: 55.66 seconds
+  Inference Time: 106.62 seconds
+  Write Time: 17.86 seconds
+  Total Folder Time: 180.37 seconds
+b. Processing folder 1/1: 10909
+Deleted existing szi: 10909.szi
+  BSQ Load Time: 37.4 seconds
+  Inference Time: 107.81 seconds
+  Write Time: 16.68 seconds
+  Total Folder Time: 162.09 seconds
+
+c Processing folder 1/1: 10909
+Deleted existing szi: 10909.szi
+  BSQ Load Time: 29.02 seconds
+  Inference Time: 111.04 seconds
+  Write Time: 16.5 seconds
+  Total Folder Time: 156.75 seconds
+
+d. Processing folder 1/1: 10909
+Deleted existing szi: 10909.szi
+  BSQ Load Time: 38.35 seconds
+  Inference Time: 106.34 seconds
+  Write Time: 16.8 seconds
+  Total Folder Time: 161.68 seconds
+
+2. cuda:1 = A 4500
+
+
+3. DataParallel A 4000 + A 4500

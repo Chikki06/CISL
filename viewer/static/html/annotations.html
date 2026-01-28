@@ -1,0 +1,279 @@
+{% extends 'base.html' %}
+{% block content %}
+<head>
+    <title>My Annotations</title>
+</head>
+<body>
+    <div class="container-fluid">
+        <h1>My Saved Annotations</h1>
+        <p class="subtitle">View and manage your saved image annotations</p>
+
+        <!-- Alert area for messages -->
+        <div id="alert-area"></div>
+
+        {% if annotations %}
+        <div class="card">
+            <div class="card-body">
+                <div class="table-container">
+                    <table class="table table-data">
+                        <thead>
+                            <tr>
+                                <th>Image ID</th>
+                                <th>Model Type</th>
+                                <th># Annotations</th>
+                                <th>Last Updated</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for annotation in annotations %}
+                            <tr id="annotation-row-{{ annotation.id }}">
+                                <td>{{ annotation.image_id }}</td>
+                                <td>{{ 'IR+VIS' if annotation.image_model_type == 1 else 'IR' }}</td>
+                                <td>{{ annotation.count }}</td>
+                                <td>{{ annotation.updated_at_central.strftime('%Y-%m-%d %H:%M:%S') if annotation.updated_at_central else 'N/A' }}</td>
+                                <td>
+                                    <button class="action-btn view-btn" 
+                                            onclick="viewAnnotation('{{ annotation.image_id }}', {{ annotation.image_model_type }})"
+                                            title="View in Viewer">
+                                        👁️ View
+                                    </button>
+                                    <button class="action-btn download-btn" 
+                                            onclick="downloadAnnotation({{ annotation.id }}, '{{ annotation.image_id }}')"
+                                            title="Download JSON">
+                                        💾 Download
+                                    </button>
+                                    <button class="action-btn delete-btn" 
+                                            onclick="deleteAnnotation({{ annotation.id }})"
+                                            title="Delete">
+                                        🗑️ Delete
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <p>📝 You haven't saved any annotations yet.</p>
+            <p>Create annotations in the <a href="/">viewer</a> and save them to see them here.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        function viewAnnotation(imageId, modelType) {
+            // Redirect to viewer with image loaded
+            window.location.href = `/?image=${encodeURIComponent(imageId)}&model_type=${modelType}`;
+        }
+
+        function downloadAnnotation(annotationId, imageId) {
+            // Get the row to extract model type
+            const row = document.getElementById(`annotation-row-${annotationId}`);
+            const modelTypeCell = row.querySelector('td:nth-child(2)').textContent;
+            const modelType = modelTypeCell === 'IR+VIS' ? 1 : 0;
+            
+            // Fetch and download the annotation data
+            fetch(`/api/annotations/load/${imageId}/${modelType}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.annotations) {
+                        const blob = new Blob([JSON.stringify(data.annotations, null, 2)], {
+                            type: 'application/json'
+                        });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `${imageId}_annotations.json`;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error downloading annotation:', error);
+                    showAlert('Error downloading annotation', 'error');
+                });
+        }
+
+        function deleteAnnotation(annotationId) {
+            if (!confirm('Are you sure you want to delete this annotation? This action cannot be undone.')) {
+                return;
+            }
+
+            fetch(`/api/annotations/delete/${annotationId}`, {
+                method: 'DELETE'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Remove the row
+                    const row = document.getElementById(`annotation-row-${annotationId}`);
+                    if (row) {
+                        row.remove();
+                    }
+                    showAlert('Annotation deleted successfully', 'success');
+                    
+                    // Check if there are no more annotations
+                    const tbody = document.querySelector('tbody');
+                    if (tbody && tbody.children.length === 0) {
+                        location.reload();
+                    }
+                } else {
+                    showAlert(data.error || 'Error deleting annotation', 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error deleting annotation:', error);
+                showAlert('Error deleting annotation', 'error');
+            });
+        }
+
+        function showAlert(message, type) {
+            const alertArea = document.getElementById('alert-area');
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.textContent = message;
+            alertArea.appendChild(alertDiv);
+
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 5000);
+        }
+    </script>
+
+    <style>
+        .container-fluid {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        h1 {
+            color: #13294B;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        .action-btn {
+            padding: 6px 12px;
+            margin: 0 4px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .view-btn {
+            background: #13294B;
+            color: white;
+        }
+
+        .view-btn:hover {
+            background: #0d1a30;
+        }
+
+        .download-btn {
+            background: #FF5F05;
+            color: white;
+        }
+
+        .download-btn:hover {
+            background: #e04f00;
+        }
+
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+        }
+
+        .delete-btn:hover {
+            background: #c82333;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .empty-state p {
+            font-size: 1.2rem;
+            color: #666;
+            margin: 10px 0;
+        }
+
+        .empty-state a {
+            color: #FF5F05;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .empty-state a:hover {
+            text-decoration: underline;
+        }
+
+        #alert-area {
+            position: fixed;
+            top: 140px;
+            right: 20px;
+            z-index: 1000;
+            max-width: 400px;
+        }
+
+        .alert {
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</body>
+{% endblock %}

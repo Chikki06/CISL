@@ -1,0 +1,40 @@
+# Firebase Configuration Template
+# ================================
+# Copy this file to firebase_config.py and fill in your actual Firebase credentials
+#
+# SECURITY WARNING: Never commit firebase_config.py to version control!
+# The firebase_config.py file is already listed in .gitignore
+#
+# Setup Instructions:
+# 1. Go to Firebase Console: https://console.firebase.google.com/
+# 2. Create a new project or select an existing one
+# 3. Enable Authentication > Sign-in methods > Email/Password
+# 4. Generate service account key from Project Settings > Service Accounts
+# 5. Get web app config from Project Settings > General > Your apps
+
+# Firebase Admin SDK configuration
+# Obtain from: Firebase Console > Project Settings > Service Accounts > Generate new private key
+FIREBASE_ADMIN_CONFIG = {
+    "type": "service_account",
+    "project_id": "your-project-id",
+    "private_key_id": "your-private-key-id",
+    "private_key": "-----BEGIN PRIVATE KEY-----\nYOUR_PRIVATE_KEY_HERE\n-----END PRIVATE KEY-----\n",
+    "client_email": "firebase-adminsdk-xxxxx@your-project-id.iam.gserviceaccount.com",
+    "client_id": "123456789012345678901",
+    "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+    "token_uri": "https://oauth2.googleapis.com/token",
+    "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+    "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/firebase-adminsdk-xxxxx%40your-project-id.iam.gserviceaccount.com"
+}
+
+# Pyrebase configuration (for client-side authentication)
+# Obtain from: Firebase Console > Project Settings > General > Your apps > Web app
+FIREBASE_CONFIG = {
+    "apiKey": "your-api-key-here",
+    "authDomain": "your-project-id.firebaseapp.com",
+    "databaseURL": "https://your-project-id.firebaseio.com",
+    "projectId": "your-project-id",
+    "storageBucket": "your-project-id.appspot.com",
+    "messagingSenderId": "123456789012",
+    "appId": "1:123456789012:web:abcdef1234567890abcdef"
+}

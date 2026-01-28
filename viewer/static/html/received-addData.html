@@ -1,0 +1,312 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="content-wrapper">
+        <!-- Processing Status Section (shown during processing) -->
+        {% if task_id %}
+            <div id="processing-status">
+                <div class="alert alert-info">
+                    <strong id="status-message">⏳ Starting processing...</strong>
+                </div>
+                
+                <h2>Processing Directory</h2>
+                
+                <div class="processing-info">
+                    <p><strong>Path:</strong> <span id="process-path">{{ path or 'Loading...' }}</span></p>
+                    <p><strong>Preparation:</strong> <span id="process-prep">{{ prep or 'Loading...' }}</span></p>
+                    <p><strong>Data Type:</strong> <span id="process-type">{{ data_type or 'Loading...' }}</span></p>
+                </div>
+                
+                <div class="progress-container">
+                    <div class="progress-bar">
+                        <div id="progress" class="progress"></div>
+                    </div>
+                    <p id="progress-text">Initializing...</p>
+                </div>
+                
+                <div id="live-stats" style="display: none;">
+                    <p><strong>Successfully Processed:</strong> <span id="success-count">0</span> files</p>
+                    <p><strong>Errors Encountered:</strong> <span id="error-count">0</span> files</p>
+                </div>
+            </div>
+        {% endif %}
+        
+        <!-- Final Results Section (shown after completion) -->
+        {% if processing_info %}
+            <div id="final-results">
+                {% if success %}
+                    <div class="alert alert-success">
+                        <strong>✅ Processing Completed Successfully!</strong>
+                    </div>
+                {% else %}
+                    <div class="alert alert-warning">
+                        <strong>⚠️ Processing Completed with Some Errors</strong>
+                    </div>
+                {% endif %}
+                
+                <h2>Processing Results</h2>
+                
+                <div class="processing-summary">
+                    <h3>Summary</h3>
+                    <p><strong>Path:</strong> {{ processing_info.path }}</p>
+                    <p><strong>Preparation:</strong> {{ processing_info.preparation }}</p>
+                    <p><strong>Data Type:</strong> {{ processing_info.data_type }}</p>
+                    <p><strong>Successfully Processed:</strong> {{ processing_info.success_count }} files</p>
+                    <p><strong>Errors Encountered:</strong> {{ processing_info.error_count }} files</p>
+                </div>
+                
+                {% if processing_info.errors_list %}
+                    <div class="error-details">
+                        <h3>Error Details</h3>
+                        <div class="error-list">
+                            {% for error in processing_info.errors_list %}
+                                <div class="error-item">
+                                    <small>{{ error }}</small>
+                                </div>
+                            {% endfor %}
+                            {% if processing_info.error_count > processing_info.errors_list|length %}
+                                <div class="error-item">
+                                    <small><em>... and {{ processing_info.error_count - processing_info.errors_list|length }} more errors (check server logs for details)</em></small>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endif %}
+                
+                <div class="actions">
+                    <a href="/addData" class="btn-custom">Add More Data</a>
+                    <a href="/database" class="btn-custom">View Database</a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <style>
+        .progress-container {
+            margin: 20px 0;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 25px;
+            background-color: #f0f0f0;
+            border-radius: 5px;
+            overflow: hidden;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+        .progress {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #45a049);
+            border-radius: 5px;
+            transition: width 0.3s ease;
+            width: 0%;
+            position: relative;
+        }
+        .progress::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background-image: linear-gradient(
+                -45deg,
+                rgba(255, 255, 255, .2) 25%,
+                transparent 25%,
+                transparent 50%,
+                rgba(255, 255, 255, .2) 50%,
+                rgba(255, 255, 255, .2) 75%,
+                transparent 75%,
+                transparent
+            );
+            background-size: 20px 20px;
+            animation: move 1s linear infinite;
+        }
+        @keyframes move {
+            0% { background-position: 0 0; }
+            100% { background-position: 20px 20px; }
+        }
+        .processing-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+        }
+        .error-list {
+            max-height: 300px;
+            overflow-y: auto;
+            background: #f9f9f9;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .error-item {
+            margin: 5px 0;
+            padding: 5px;
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 3px;
+        }
+        #live-stats {
+            background: #e7f3ff;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+
+    {% if task_id %}
+    <script>
+    let taskId = '{{ task_id }}';
+    let pollInterval;
+    let startTime = Date.now();
+    let lastSuccessCount = 0;
+    let lastErrorCount = 0;
+
+    function updateProgress(percentage) {
+        const progressBar = document.getElementById('progress');
+        progressBar.style.width = percentage + '%';
+    }
+
+    function updateStatus(data) {
+        const statusMessage = document.getElementById('status-message');
+        const progressText = document.getElementById('progress-text');
+        const liveStats = document.getElementById('live-stats');
+        const successCount = document.getElementById('success-count');
+        const errorCount = document.getElementById('error-count');
+        
+        if (data.status === 'PROGRESS') {
+            statusMessage.innerHTML = '⏳ ' + (data.message || 'Processing...');
+            progressText.textContent = data.message || 'Processing...';
+            
+            // Show live stats if available
+            if (data.stats) {
+                const currentSuccess = data.stats.success_count || 0;
+                const currentErrors = data.stats.error_count || 0;
+                
+                // Animate counter updates
+                animateCounter(successCount, lastSuccessCount, currentSuccess);
+                animateCounter(errorCount, lastErrorCount, currentErrors);
+                
+                lastSuccessCount = currentSuccess;
+                lastErrorCount = currentErrors;
+                
+                liveStats.style.display = 'block';
+                
+                // Calculate progress based on processing stats if available
+                const totalProcessed = currentSuccess + currentErrors;
+                if (totalProcessed > 0) {
+                    // You might want to pass total file count from backend for more accurate progress
+                    const estimatedProgress = Math.min((totalProcessed / 100) * 100, 95); // Rough estimate
+                    updateProgress(estimatedProgress);
+                }
+            } else {
+                // Fallback time-based progress estimation
+                const elapsed = (Date.now() - startTime) / 1000;
+                const estimatedProgress = Math.min(elapsed / 60 * 100, 90);
+                updateProgress(estimatedProgress);
+            }
+            
+        } else if (data.status === 'SUCCESS') {
+            statusMessage.innerHTML = '✅ Processing completed successfully!';
+            statusMessage.className = 'alert alert-success';
+            progressText.textContent = 'Complete!';
+            updateProgress(100);
+            
+            // Final stats update
+            if (data.stats) {
+                successCount.textContent = data.stats.success_count || 0;
+                errorCount.textContent = data.stats.error_count || 0;
+                liveStats.style.display = 'block';
+            }
+            
+            // Redirect to results after a short delay
+            setTimeout(() => {
+                window.location.href = `/received-addData?result=${taskId}`;
+            }, 2000);
+            
+        } else if (data.status === 'FAILURE') {
+            statusMessage.innerHTML = '❌ Processing failed: ' + (data.error || 'Unknown error');
+            statusMessage.className = 'alert alert-danger';
+            progressText.textContent = 'Failed';
+            updateProgress(0);
+            clearInterval(pollInterval);
+            
+            // Show retry option
+            setTimeout(() => {
+                const retryButton = document.createElement('a');
+                retryButton.href = '/addData';
+                retryButton.className = 'btn-custom';
+                retryButton.textContent = 'Try Again';
+                document.querySelector('.content-wrapper').appendChild(retryButton);
+            }, 1000);
+        }
+    }
+
+    // Smooth counter animation function
+    function animateCounter(element, from, to) {
+        if (from === to) return;
+        
+        const duration = 500; // Animation duration in ms
+        const steps = 20;
+        const stepValue = (to - from) / steps;
+        const stepDuration = duration / steps;
+        
+        let current = from;
+        const timer = setInterval(() => {
+            current += stepValue;
+            if ((stepValue > 0 && current >= to) || (stepValue < 0 && current <= to)) {
+                element.textContent = to;
+                clearInterval(timer);
+            } else {
+                element.textContent = Math.round(current);
+            }
+        }, stepDuration);
+    }
+
+    function pollTaskStatus() {
+        fetch(`/task-status/${taskId}`)
+            .then(response => response.json())
+            .then(data => {
+                updateStatus(data);
+                
+                if (data.status === 'SUCCESS' || data.status === 'FAILURE') {
+                    clearInterval(pollInterval);
+                }
+            })
+            .catch(error => {
+                console.error('Error polling task status:', error);
+                // Continue polling in case of network issues
+            });
+    }
+
+    // Start polling when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        pollTaskStatus(); // Initial check
+        pollInterval = setInterval(pollTaskStatus, 1500); // Poll every 1.5 seconds for more responsive updates
+        
+        // Add some initial processing info if available
+        {% if path %}
+            document.getElementById('process-path').textContent = '{{ path }}';
+        {% endif %}
+        {% if prep %}
+            document.getElementById('process-prep').textContent = '{{ prep }}';
+        {% endif %}
+        {% if data_type %}
+            document.getElementById('process-type').textContent = '{{ data_type }}';
+        {% endif %}
+    });
+
+    // Clean up interval when leaving page
+    window.addEventListener('beforeunload', function() {
+        if (pollInterval) {
+            clearInterval(pollInterval);
+        }
+    });
+    </script>
+    {% endif %}
+{% endblock %}

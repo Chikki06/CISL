@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container">
+    <h2>Update Image Data</h2>
+    <form method="POST">
+        <div class="form-group">
+            <h4>Sample ID</h4>
+            <input type="text" class="form-control" name="sample_id" value="{{ image_to_update.sample_id }}">
+        </div>
+        <div class="form-group">
+            <h4>Organ</h4>
+            <input type="text" class="form-control" name="organ" value="{{ image_to_update.organ }}">
+        </div>
+        <div class="form-group">
+            <h4>Procedure</h4>
+            <input type="text" class="form-control" name="procedure" value="{{ image_to_update.procedure }}">
+        </div>
+        <div class="form-group">
+            <h4>Block</h4>
+            <input type="text" class="form-control" name="block" value="{{ image_to_update.block }}">
+        </div>
+        <div class="form-group">
+            <h4>Preop Diagnosis</h4>
+            <input type="text" class="form-control" name="preop_diagnosis" value="{{ image_to_update.preop_diagnosis }}">
+        </div>
+        <div class="form-group">
+            <h4>Site</h4>
+            <input type="text" class="form-control" name="site" value="{{ image_to_update.site }}">
+        </div>
+        <div class="form-group">
+            <h4>Reason for Frozen</h4>
+            <input type="text" class="form-control" name="reason_for_frozen" value="{{ image_to_update.reason_for_frozen }}">
+        </div>
+        <div class="form-group">
+            <h4>Interpretation</h4>
+            <input type="text" class="form-control" name="interpretation" value="{{ image_to_update.interpretation }}">
+        </div>
+        <div class="form-group">
+            <h4>Tissue Type</h4>
+            <input type="text" class="form-control" name="tissue_type" value="{{ image_to_update.tissue_type }}">
+        </div>
+        <div class="form-group">
+            <h4>Stain Type</h4>
+            <input type="text" class="form-control" name="stain_type" value="{{ image_to_update.stain_type }}">
+        </div>
+        <div class="form-group">
+            <h4>Tissue Preparation</h4>
+            <input type="text" class="form-control" name="tissue_preparation" value="{{ image_to_update.tissue_preparation }}">
+        </div>
+        <div class="form-group">
+            <h4>Image Type</h4>
+            <input type="text" class="form-control" name="image_type" value="{{ image_to_update.image_type }}">
+        </div>
+        <div class="form-group">
+            <h4>Spectrum Type</h4>
+            <input type="text" class="form-control" name="spectrum_type" value="{{ image_to_update.spectrum_type }}">
+        </div>
+        <div class="form-group">
+            <h4>Data Type</h4>
+            <input type="text" class="form-control" name="data_type" value="{{ image_to_update.data_type }}">
+        </div>
+        <div class="form-group">
+            <h4>Directory</h4>
+            <input type="text" class="form-control" name="directory" value="{{ image_to_update.directory }}">
+        </div>
+        <div class="form-group">
+            <h4>Filename</h4>
+            <input type="text" class="form-control" name="filename" value="{{ image_to_update.filename }}">
+        </div>
+        <div class="form-group">
+            <h4>Bands</h4>
+            <textarea class="form-control bands-textarea" name="bands">{{ image_to_update.bands }}</textarea>
+        </div>
+        <div class="form-group">
+            <h4>Dimensions</h4>
+            <input type="text" class="form-control" name="dimensions" value="{{ image_to_update.dimensions }}">
+        </div>
+        <div class="form-group">
+            <h4>Pixel Size</h4>
+            <input type="text" class="form-control" name="pixel_size" value="{{ image_to_update.pixel_size }}">
+        </div>
+        <div class="form-group">
+            <h4>Acquisition Time</h4>
+            <input type="text" class="form-control" name="acquisition_time" value="{{ image_to_update.acquisition_time }}">
+        </div>
+        <div class="form-group">
+            <h4>Has IR</h4>
+            <input type="text" class="form-control" name="has_IR" value="{{ image_to_update.has_IR }}">
+        </div>
+        <div class="form-group">
+            <h4>Has VIS</h4>
+            <input type="text" class="form-control" name="has_VIS" value="{{ image_to_update.has_VIS }}">
+        </div>
+        <div class="form-group">
+            <h4>Sync Path</h4>
+            <select class="form-control" name="sync_path">
+                <option value="true" {% if image_to_update.sync_path %}selected{% endif %}>True</option>
+                <option value="false" {% if not image_to_update.sync_path %}selected{% endif %}>False</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <h4>User ID</h4>
+            <input type="number" class="form-control" name="user_id" value="{{ image_to_update.user_id or '' }}">
+        </div>
+        <div class="form-group">
+            <h4>Created By</h4>
+            <input type="text" class="form-control" name="created_by" value="{{ image_to_update.created_by }}">
+        </div>
+        <div class="form-group">
+            <h4>Created At</h4>
+            <input type="text" class="form-control" name="created_at" value="{{ image_to_update.created_at }}">
+        </div>
+        <div class="form-group">
+            <h4>QR</h4>
+            <input type="text" class="form-control" name="QR" value="{{ image_to_update.QR or 'NA' }}">
+        </div>
+        <button type="submit" class="btn-custom">Update Image</button>
+    </form>
+</div>
+{% endblock %}

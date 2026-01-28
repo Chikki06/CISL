@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="content-wrapper">
+        {% if error_statement %}
+            <div class="alert">
+                <strong>{{ error_statement }}</strong>
+                <button type="button" class="close">
+                    <span>&times;</span>
+                </button>
+            </div>
+        {% endif %}
+        
+        <h2>Add Data</h2>
+    
+    <form action="/received-addData" method="POST">
+        <div class="form-group">
+            <h4>Path to folder with data</h4>
+            <input type="text" class="form-control" id="folderPath" 
+                   placeholder="Enter folder path" name="path" value="{{ path or '' }}" required>
+        </div>
+        
+        <div class="form-group">
+            <h4>Tissue Preparation</h4>
+            <select class="form-select" name="prep" id="preparation" required>
+                <option value="">Select tissue preparation</option>
+                <option value="FFPE" {% if prep == 'FFPE' %}selected{% endif %}>FFPE</option>
+                <option value="Frozen" {% if prep == 'Frozen' %}selected{% endif %}>Frozen</option>
+            </select>
+            <h4>Data Type</h4>
+            <select class="form-select" name="type" id="type" required>
+                <option value="">Select data type</option>
+                <option value="RAW" {% if prep == 'RAW' %}selected{% endif %}>RAW</option>
+                <option value="Processed" {% if prep == 'Processed' %}selected{% endif %}>Processed</option>
+            </select>
+        </div>
+        
+        <button type="submit" class="btn-custom">Submit</button>
+    </form>
+{% endblock %}

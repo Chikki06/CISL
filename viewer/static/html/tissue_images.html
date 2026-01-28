@@ -1,0 +1,1062 @@
+{% extends 'base.html' %}
+{% block content %}
+        <div class="container-fluid">
+            <h3>Summary of Data:</h3>
+            <div class="table-container">
+                <table id="DataSummary" class="table">
+                    <thead>
+                        <tr id="header-row">
+                            <th>Unique Samples</th>
+                            <th>Procedures</th>
+                            <th>Organs</th>
+                            <th>Blocks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>{{ unique_samples }}</td>
+                            <td>{{ procedures }}</td>
+                            <td>{{ organs }}</td>
+                            <td>{{ blocks }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>Tissue Images Data:</h3>
+            <div class="table-controls">
+                <div class="table-controls__section">
+                    <div class="table-controls__title">Search</div>
+                    <input type="text" id="tableSearch" class="form-control table-controls__search" placeholder="Search in table..." style="max-width: none;">
+                </div>
+                
+                <!-- Column Filters -->
+                <div class="table-controls__section" style="margin-top: 15px;">
+                    <div class="table-controls__title">Column Filters</div>
+                    <div id="columnFilters" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 10px;">
+                        <!-- Filters will be populated by JavaScript -->
+                    </div>
+                    <button id="clearFiltersBtn" class="btn btn-sm" style="margin-top: 10px; padding: 6px 12px; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer; display: none;">
+                        Clear All Filters
+                    </button>
+                </div>
+            </div>
+            <div class="table-container">
+                <table id="Grouped_data" class="table table-hover table-data">
+                    <thead>
+                        <tr id="header-row">
+                            <th scope="col">Base Sample Name</th>
+                            <th scope="col">Count</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for base_name in sorted_base_names %}
+                            {% set samples = grouped_samples[base_name] %}
+                            {% set has_available = namespace(found=false) %}
+                            {% for sample in samples %}
+                                {% if sample.sample_id in available_models %}
+                                    {% set has_available.found = true %}
+                                {% endif %}
+                            {% endfor %}
+                            <tr data-has-available="{{ 'true' if has_available.found else 'false' }}">
+                                <td><b>{{ base_name }}</b></td>
+                                <td>{{ samples|length }} sample(s)</td>
+                                <td>
+                                    <button class="btn btn-info btn-sm view-samples-btn" data-base-name="{{ base_name }}">
+                                        View Samples
+                                    </button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Original detailed table (initially hidden) -->
+            <div id="detailed-view" style="display: none;">
+            <h3>Detailed View:</h3>
+            <div class="table-controls">
+                <div class="table-controls__section">
+                    <div class="table-controls__title">Search</div>
+                    <input type="text" id="detailedSearch" class="form-control table-controls__search" placeholder="Search in table...">
+                </div>
+                <div class="table-controls__section">
+                    <div class="table-controls__title">Column Visibility</div>
+                    <div id="columnToggles" class="column-visibility">
+                        <!-- Column toggles will be added here by JavaScript -->
+                    </div>
+                </div>
+            </div>
+            <div class="table-container">
+                <table id="Tissue_data" class="table table-hover table-data">
+                    <thead>
+                        <tr id="header-row">
+                            <th scope="col">ID</th>
+                            <th scope="col">
+                                <a href='/sync_all' class="btn btn-warning btn-sm py-0">Sync All</a>
+                                sync path
+                            </th>
+                            <th>Sample ID</th>
+                            <th>QR</th>
+                            <th>Organ</th>
+                            <th scope="col">Procedure</th>
+                            <th scope="col">Block</th>
+                            <th scope="col">Diagnosis</th>
+                            <th scope="col">Site</th>
+                            <th scope="col">Reason for Frozen</th>
+                            <th scope="col">Interpretation</th>
+                            <th scope="col">Tissue Preparation</th>
+                            <th scope="col">Tissue Type</th>
+                            <th scope="col">Stain Type</th>
+                            <th scope="col">Image Type</th>
+                            <th scope="col">Data Type</th>
+                            <th scope="col">Spectrum Type</th>
+                            <th scope="col">Directory</th>
+                            <th scope="col">Filename</th>
+                            <th scope="col">Bands</th>
+                            <th scope="col">Dimensions</th>
+                            <th scope="col">Pixel Size</th>
+                            <th scope="col">Acquired at</th>
+                            <th scope="col">IR</th>
+                            <th scope="col">VIS</th>
+                            <th scope="col">Created by</th>
+                            <th scope="col">Created at</th>
+                            <th scope="col">Update Sample</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row_num in range(row_count) %}
+                            {% set image = images[row_num] %}
+                            <tr>
+                                <td id="unique_id"><b>{{image.unique_id}}</b></td> 
+                                <td>
+                                    {% if image.sync_path %}
+                                        <a href='/sync_me/{{image.unique_id}}' class="btn btn-success btn-sm py-0">Exists</a>
+                                    {% else %}
+                                        <a href='/sync_me/{{image.unique_id}}' class="btn btn-danger btn-sm py-0">DNE</a> 
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if image.sample_id in available_models %}
+                                        {% if image.image_type == 'VIS' and 1 in available_models[image.sample_id] %}
+                                            <a href="/?search={{ image.sample_id }}&image={{ image.sample_id }}&image_type=IR%2BVIS" class="sample-link">{{image.sample_id}} (IR+VIS)</a>
+                                        {% elif image.image_type == 'IR' and 0 in available_models[image.sample_id] %}
+                                            <a href="/?search={{ image.sample_id }}&image={{ image.sample_id }}&image_type=IR" class="sample-link">{{image.sample_id}} (IR)</a>
+                                        {% else %}
+                                            {{image.sample_id}}
+                                        {% endif %}
+                                    {% else %}
+                                        {{image.sample_id}}
+                                    {% endif %}
+                                </td>
+                                <td>{{image.QR}}</td>
+                                <td>{{image.organ}}</td>
+                                <td>{{image.procedure}}</td>
+                                <td>{{image.block}}</td>
+                                <td>{{image.preop_diagnosis}}</td>
+                                <td>{{image.site}}</td>
+                                <td>{{image.reason_for_frozen}}</td>
+                                <td>{{image.interpretation}}</td>
+                                <td>{{image.tissue_preparation}}</td>
+                                <td>{{image.tissue_type}}</td>
+                                <td>{{image.stain_type}}</td>
+                                <td>{{image.image_type}}</td>
+                                <td>{{image.data_type}}</td>
+                                <td>{{image.spectrum_type}}</td>
+                                <td>{{image.directory}}</td>
+                                <td>{{image.filename}}</td>
+                                <td><div class="bands-cell">{{image.bands}}</div></td>
+                                <td>{{image.dimensions}}</td>
+                                <td>{{image.pixel_size}}</td>
+                                <td>{{image.acquisition_time}}</td>
+                                <td>{{image.has_IR}}</td>
+                                <td>{{image.has_VIS}}</td>
+                                <td>{{image.created_by}}</td>
+                                <td>{{image.created_at}}</td>
+                                <td>
+                                    <a href="/update/{{image.unique_id}}" class="btn btn-info btn-sm py-0">Update</a>
+                                    <button type="button" class="btn btn-info btn-sm py-0 delete-entry-btn" style="background-color:red;" data-unique-id="{{image.unique_id}}">Delete entry</button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            </div>
+
+            <!-- View Samples Modal -->
+            <div id="samplesModal" class="details-modal">
+                <div class="modal-content" style="max-width: 1100px; max-height: 90vh; margin: 2vh auto; overflow: hidden; display: flex; flex-direction: column;">
+                    <span class="close" id="closeSamplesModal">&times;</span>
+                    <h3 id="samplesModalTitle">Samples for: <span id="modalBaseName"></span></h3>
+                    
+                    <div style="display: flex; flex: 1; min-height: 0; gap: 20px; overflow: hidden;">
+                        <!-- Thumbnail Preview on Left -->
+                        <div style="flex-shrink: 0; width: 300px; background: #f8f9fa; border-radius: 4px; overflow-y: auto;">
+                            <div id="thumbnailsContainer" style="padding: 10px; display: flex; flex-direction: column; gap: 10px;">
+                            <div style="font-weight: bold; text-align: center;">Thumbnails</div>
+                            <!-- Thumbnails will be dynamically populated here -->
+                            <p id="samplesModalNoThumbnail" style="color: #666; display: none; margin: 20px; text-align: center;">No thumbnail available</p>
+                            <div style="height: 120px;"></div>
+                            </div>
+                        </div>
+                        
+                        <!-- Sample Table on Right -->
+                        <div style="flex: 1; display: flex; flex-direction: column; min-width: 0;">
+                            <div style="overflow-y: auto; flex: 1;">
+                                <table class="table table-data">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Sample ID</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="samplesTableBody">
+                                        <!-- Populated by JavaScript -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Navigation arrows at bottom -->
+                    <div style="margin-top: 15px; display: flex; justify-content: center; align-items: center; padding: 10px; border-top: 1px solid #ddd; gap: 20px; flex-shrink: 0;">
+                        <button class="btn-custom" id="prevGroupBtn">← Previous Group</button>
+                        <span id="groupNavInfo" style="font-weight: bold; min-width: 120px; text-align: center;"></span>
+                        <button class="btn-custom" id="nextGroupBtn">Next Group →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View Info Modal -->
+            <div id="infoModal" class="details-modal">
+                <div class="modal-content" style="max-width: 800px; max-height: 90vh; margin: 2vh auto; overflow: visible; display: flex; flex-direction: column;">
+                    <div style="position: relative; flex-shrink: 0;">
+                        <button id="backToSamplesBtn" style="position: absolute; left: 0; top: 0; background: none; border: none; font-size: 24px; cursor: pointer; padding: 0; color: #333;" title="Back to samples">←</button>
+                        <span class="close" id="closeInfoModal">&times;</span>
+                    </div>
+                    <h3 id="infoModalTitle" style="margin-top: 5px; padding-left: 35px; flex-shrink: 0;">Sample Details</h3>
+                    
+                    <!-- Show Empty Fields Toggle -->
+                    <div style="padding: 10px 35px; border-bottom: 1px solid #e5e7eb;">
+                        <div class="column-toggle" id="showEmptyFieldsToggle" style="cursor: pointer;">
+                            <input type="checkbox" id="showEmptyFieldsCheckbox">
+                            <label class="column-toggle__label" for="showEmptyFieldsCheckbox">Show Empty Fields</label>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 15px; flex: 1; min-height: 0; display: flex; flex-direction: column;">
+                        <!-- Details table -->
+                        <div style="overflow-y: auto; flex: 1;">
+                            <table class="table table-data">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 35%;">Field</th>
+                                        <th style="width: 55%;">Value</th>
+                                        <th style="width: 10%;">Edit</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="infoTableBody">
+                                    <!-- Populated by JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div style="margin-top: 15px; display: flex; justify-content: center; align-items: center; padding: 10px; border-top: 1px solid #ddd; gap: 20px; flex-shrink: 0;">
+                        <button class="btn-custom" id="prevSampleBtn">← Previous Sample</button>
+                        <span id="sampleNavInfo" style="font-weight: bold; min-width: 100px; text-align: center;"></span>
+                        <button class="btn-custom" id="nextSampleBtn">Next Sample →</button>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+            // Store grouped samples data
+            const groupedSamplesData = {{ grouped_samples|tojson }};
+            const availableModels = {{ available_models|tojson }};
+            const sortedBaseNames = {{ sorted_base_names|tojson }};
+
+            let currentBaseName = null;
+            let currentBaseNameIndex = 0;
+            let currentSamples = [];
+            let currentSampleIndex = 0;
+            let activeFilters = {};
+            
+            // Get all unique image types from availableModels
+            const allImageTypes = new Set();
+            Object.values(availableModels).forEach(types => {
+                types.forEach(type => allImageTypes.add(type));
+            });
+            const sortedImageTypes = Array.from(allImageTypes).sort();
+
+            // Function to get base name from sample ID
+            function getBaseName(sampleId) {
+                return sampleId.replace(/_IR$|_HE$|_VIS$/gi, '');
+            }
+            
+            // Initialize column filters
+            function initializeColumnFilters() {
+                const columnFiltersContainer = document.getElementById('columnFilters');
+                const filterableColumns = ['organ', 'procedure', 'preop_diagnosis', 'site', 'interpretation', 'tissue_preparation', 'tissue_type', 'stain_type', 'image_type', 'data_type', 'spectrum_type'];
+                const columnLabels = {
+                    'organ': 'Organ',
+                    'procedure': 'Procedure',
+                    'preop_diagnosis': 'Diagnosis',
+                    'site': 'Site',
+                    'interpretation': 'Interpretation',
+                    'tissue_preparation': 'Tissue Preparation',
+                    'tissue_type': 'Tissue Type',
+                    'stain_type': 'Stain Type',
+                    'image_type': 'Image Type',
+                    'data_type': 'Data Type',
+                    'spectrum_type': 'Spectrum Type'
+                };
+                
+                filterableColumns.forEach(column => {
+                    // Collect unique values for this column (normalized)
+                    const uniqueValuesMap = new Map(); // Use Map to store normalized -> original mapping
+                    Object.values(groupedSamplesData).forEach(samples => {
+                        samples.forEach(sample => {
+                            const value = sample[column];
+                            if (value && value !== 'NA' && value !== 'None' && value !== null) {
+                                const trimmedValue = String(value).trim();
+                                const normalizedValue = trimmedValue.toLowerCase();
+                                // Store the first occurrence (or you could prefer title case)
+                                if (!uniqueValuesMap.has(normalizedValue) && trimmedValue) {
+                                    uniqueValuesMap.set(normalizedValue, trimmedValue);
+                                }
+                            }
+                        });
+                    });
+                    
+                    if (uniqueValuesMap.size > 0) {
+                        const filterDiv = document.createElement('div');
+                        filterDiv.style.cssText = 'display: flex; flex-direction: column;';
+                        
+                        const label = document.createElement('label');
+                        label.textContent = columnLabels[column];
+                        label.style.cssText = 'font-size: 12px; font-weight: 500; color: #374151; margin-bottom: 4px;';
+                        
+                        const select = document.createElement('select');
+                        select.className = 'form-control';
+                        select.style.cssText = 'padding: 6px 8px; font-size: 14px;';
+                        select.dataset.column = column;
+                        
+                        // Add default "All" option
+                        const allOption = document.createElement('option');
+                        allOption.value = '';
+                        allOption.textContent = 'All';
+                        select.appendChild(allOption);
+                        
+                        // Add options for each unique value (sorted)
+                        Array.from(uniqueValuesMap.values()).sort((a, b) => 
+                            a.toLowerCase().localeCompare(b.toLowerCase())
+                        ).forEach(value => {
+                            const option = document.createElement('option');
+                            option.value = value.toLowerCase().trim(); // Normalize for filtering
+                            option.textContent = value;
+                            select.appendChild(option);
+                        });
+                        
+                        select.addEventListener('change', function() {
+                            if (this.value) {
+                                activeFilters[column] = this.value;
+                            } else {
+                                delete activeFilters[column];
+                            }
+                            applyFilters();
+                            updateClearFiltersButton();
+                        });
+                        
+                        filterDiv.appendChild(label);
+                        filterDiv.appendChild(select);
+                        columnFiltersContainer.appendChild(filterDiv);
+                    }
+                });
+                
+                // Clear filters button
+                document.getElementById('clearFiltersBtn').addEventListener('click', function() {
+                    activeFilters = {};
+                    document.querySelectorAll('#columnFilters select').forEach(select => {
+                        select.value = '';
+                    });
+                    applyFilters();
+                    updateClearFiltersButton();
+                });
+            }
+            
+            function updateClearFiltersButton() {
+                const clearBtn = document.getElementById('clearFiltersBtn');
+                clearBtn.style.display = Object.keys(activeFilters).length > 0 ? 'inline-block' : 'none';
+            }
+            
+            function applyFilters() {
+                filterGroupedTable();
+            }
+            
+            // Enhanced filter function for grouped table
+            function filterGroupedTable() {
+                const searchValue = document.getElementById('tableSearch').value.toLowerCase();
+                const rows = document.querySelectorAll('#Grouped_data tbody tr');
+                
+                rows.forEach(row => {
+                    const baseName = row.querySelector('td:first-child')?.textContent.trim();
+                    if (!baseName) return;
+                    
+                    const samples = groupedSamplesData[baseName];
+                    if (!samples) return;
+                    
+                    const text = row.textContent.toLowerCase();
+                    
+                    // Check if any sample in this group matches the column filters
+                    let matchesColumnFilters = true;
+                    if (Object.keys(activeFilters).length > 0) {
+                        matchesColumnFilters = samples.some(sample => {
+                            return Object.entries(activeFilters).every(([column, value]) => {
+                                const sampleValue = sample[column];
+                                if (!sampleValue) return false;
+                                // Normalize both values for comparison
+                                const normalizedSampleValue = String(sampleValue).trim().toLowerCase();
+                                const normalizedFilterValue = String(value).trim().toLowerCase();
+                                return normalizedSampleValue === normalizedFilterValue;
+                            });
+                        });
+                    }
+                    
+                    const matchesSearch = text.includes(searchValue);
+                    
+                    row.style.display = (matchesSearch && matchesColumnFilters) ? '' : 'none';
+                });
+                
+                updateSummaryTable();
+            }
+            
+            // Update summary statistics based on visible rows
+            function updateSummaryTable() {
+                const rows = document.querySelectorAll('#Grouped_data tbody tr');
+                const uniqueSamples = new Set();
+                const uniqueProcedures = new Set();
+                const uniqueOrgans = new Set();
+                const uniqueBlocks = new Set();
+                
+                rows.forEach(row => {
+                    if (row.style.display !== 'none') {
+                        const baseName = row.querySelector('td:first-child')?.textContent.trim();
+                        if (!baseName) return;
+                        
+                        const samples = groupedSamplesData[baseName];
+                        if (!samples) return;
+                        
+                        samples.forEach(sample => {
+                            if (sample.sample_id && sample.sample_id !== 'NA') {
+                                uniqueSamples.add(sample.sample_id);
+                            }
+                            if (sample.procedure && sample.procedure !== 'NA') {
+                                uniqueProcedures.add(sample.procedure);
+                            }
+                            if (sample.organ && sample.organ !== 'NA') {
+                                uniqueOrgans.add(sample.organ);
+                            }
+                            if (sample.block && sample.block !== 'NA') {
+                                uniqueBlocks.add(sample.block);
+                            }
+                        });
+                    }
+                });
+                
+                document.querySelector('#DataSummary tbody tr td:nth-child(1)').textContent = uniqueSamples.size;
+                document.querySelector('#DataSummary tbody tr td:nth-child(2)').textContent = uniqueProcedures.size;
+                document.querySelector('#DataSummary tbody tr td:nth-child(3)').textContent = uniqueOrgans.size;
+                document.querySelector('#DataSummary tbody tr td:nth-child(4)').textContent = uniqueBlocks.size;
+            }
+            
+            // Initialize filters on page load
+            document.addEventListener('DOMContentLoaded', function() {
+                initializeColumnFilters();
+                initializeGroupedTableSorting();
+            });
+            
+            // Initialize sorting for the grouped table
+            function initializeGroupedTableSorting() {
+                const groupedTable = document.getElementById('Grouped_data');
+                if (!groupedTable) return;
+                
+                const headers = groupedTable.querySelectorAll('thead th');
+                headers.forEach((header, index) => {
+                    // Skip the Actions column (last column)
+                    if (index === headers.length - 1) return;
+                    
+                    header.style.cursor = 'pointer';
+                    header.style.userSelect = 'none';
+                    
+                    header.addEventListener('click', function() {
+                        sortGroupedTable(index);
+                    });
+                });
+            }
+            
+            function sortGroupedTable(columnIndex) {
+                const groupedTable = document.getElementById('Grouped_data');
+                const tbody = groupedTable.querySelector('tbody');
+                const headers = groupedTable.querySelectorAll('thead th');
+                const currentHeader = headers[columnIndex];
+                
+                const isAsc = currentHeader.classList.contains('sorted-asc');
+                
+                // Remove sorting classes from all headers
+                headers.forEach(h => {
+                    h.classList.remove('sorted-asc', 'sorted-desc');
+                });
+                
+                // Add appropriate sorting class
+                currentHeader.classList.add(isAsc ? 'sorted-desc' : 'sorted-asc');
+                
+                // Get all visible rows
+                const rows = Array.from(tbody.querySelectorAll('tr')).filter(row => 
+                    row.style.display !== 'none'
+                );
+                
+                // Sort rows
+                const sortedRows = rows.sort((a, b) => {
+                    let aValue = a.cells[columnIndex].textContent.trim();
+                    let bValue = b.cells[columnIndex].textContent.trim();
+                    
+                    // Handle "Count" column specially (extract number)
+                    if (columnIndex === 1) {
+                        aValue = parseInt(aValue.match(/\d+/)[0]);
+                        bValue = parseInt(bValue.match(/\d+/)[0]);
+                    }
+                    
+                    // Numeric comparison
+                    if (!isNaN(aValue) && !isNaN(bValue)) {
+                        return isAsc ? bValue - aValue : aValue - bValue;
+                    }
+                    
+                    // String comparison
+                    return isAsc ? 
+                        bValue.toString().localeCompare(aValue.toString()) : 
+                        aValue.toString().localeCompare(bValue.toString());
+                });
+                
+                // Re-append rows in sorted order
+                sortedRows.forEach(row => tbody.appendChild(row));
+            }
+
+            // Function to load thumbnails dynamically for all available image types
+            function loadThumbnails(baseName) {
+                const container = document.getElementById('thumbnailsContainer');
+                const noThumbElement = document.getElementById('samplesModalNoThumbnail');
+                
+                // Clear existing thumbnails (except title and no-thumbnail message)
+                const existingThumbs = container.querySelectorAll('.thumbnail-section');
+                existingThumbs.forEach(thumb => thumb.remove());
+                
+                // Get image types available for this specific base name from availableModels
+                const availableTypesForBaseName = availableModels[baseName] || [];
+                
+                let foundAny = false;
+                let loadedCount = 0;
+                
+                // Only try image types that exist for this specific base name
+                if (availableTypesForBaseName.length === 0) {
+                    noThumbElement.style.display = 'block';
+                    return;
+                }
+                
+                availableTypesForBaseName.forEach(imageType => {
+                    const thumbnailUrl = `/thumbnail/${imageType}/${baseName}`;
+                    
+                    fetch(thumbnailUrl, { method: 'HEAD' })
+                        .then(response => {
+                            if (response.ok) {
+                                // Create thumbnail section
+                                const section = document.createElement('div');
+                                section.className = 'thumbnail-section';
+                                section.dataset.imageType = imageType;
+                                section.style.cssText = 'margin-top: 10px;';
+                                
+                                // Create link
+                                const link = document.createElement('a');
+                                link.href = `/?search=${encodeURIComponent(baseName)}&image=${encodeURIComponent(baseName)}&image_type=${encodeURIComponent(imageType)}`;
+                                link.style.cssText = 'text-align: center; color: #0066cc; font-size: 0.85em; text-decoration: none; display: block;';
+                                link.textContent = imageType;
+                                link.target = '_blank';
+                                
+                                // Create image container
+                                const imgContainer = document.createElement('div');
+                                imgContainer.style.cssText = 'min-height: 150px; display: flex; align-items: center; justify-content: center;';
+                                
+                                const img = document.createElement('img');
+                                img.src = thumbnailUrl;
+                                img.style.cssText = 'max-height: 150px; width: 100%; object-fit: contain; border: 1px solid #ddd; border-radius: 4px;';
+                                
+                                imgContainer.appendChild(img);
+                                section.appendChild(link);
+                                section.appendChild(imgContainer);
+                                
+                                // Insert before the no-thumbnail message
+                                container.insertBefore(section, noThumbElement);
+                                
+                                noThumbElement.style.display = 'none';
+                                foundAny = true;
+                            }
+                            
+                            loadedCount++;
+                            if (loadedCount === availableTypesForBaseName.length && !foundAny) {
+                                noThumbElement.style.display = 'block';
+                            }
+                        })
+                        .catch(() => {
+                            loadedCount++;
+                            if (loadedCount === availableTypesForBaseName.length && !foundAny) {
+                                noThumbElement.style.display = 'block';
+                            }
+                        });
+                });
+            }
+
+            // View Samples Modal
+            document.querySelectorAll('.view-samples-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const baseName = this.dataset.baseName;
+                    showSamplesForBaseName(baseName);
+                });
+            });
+            
+            function showSamplesForBaseName(baseName) {
+                currentBaseName = baseName;
+                currentBaseNameIndex = sortedBaseNames.indexOf(baseName);
+                currentSamples = groupedSamplesData[baseName];
+                
+                document.getElementById('modalBaseName').textContent = baseName;
+                
+                // Load thumbnails for this base name
+                const noThumbnail = document.getElementById('samplesModalNoThumbnail');
+                noThumbnail.style.display = 'none';
+                loadThumbnails(baseName);
+                
+                const tbody = document.getElementById('samplesTableBody');
+                tbody.innerHTML = '';
+                
+                currentSamples.forEach(sample => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td><b>${sample.unique_id}</b></td>
+                        <td>${sample.sample_id}</td>
+                        <td>
+                            <button class="btn btn-info btn-sm view-info-btn" data-sample-id="${sample.unique_id}">
+                                View Info
+                            </button>
+                            <a href="/update/${sample.unique_id}" class="btn btn-info btn-sm">Update</a>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+                
+                // Attach view info handlers
+                document.querySelectorAll('.view-info-btn').forEach(infoBtn => {
+                    infoBtn.addEventListener('click', function() {
+                        const sampleId = parseInt(this.dataset.sampleId);
+                        currentSampleIndex = currentSamples.findIndex(s => s.unique_id === sampleId);
+                        showSampleInfo(currentSampleIndex);
+                    });
+                });
+                
+                // Update group navigation
+                updateGroupNavigation();
+                
+                document.getElementById('samplesModal').style.display = 'block';
+                disableScroll();
+            }
+            
+            function updateGroupNavigation() {
+                document.getElementById('groupNavInfo').textContent = `Group ${currentBaseNameIndex + 1} of ${sortedBaseNames.length}`;
+                document.getElementById('prevGroupBtn').disabled = (currentBaseNameIndex === 0);
+                document.getElementById('nextGroupBtn').disabled = (currentBaseNameIndex === sortedBaseNames.length - 1);
+            }
+            
+            // Group navigation buttons
+            document.getElementById('prevGroupBtn').addEventListener('click', function() {
+                if (currentBaseNameIndex > 0) {
+                    const newBaseName = sortedBaseNames[currentBaseNameIndex - 1];
+                    showSamplesForBaseName(newBaseName);
+                }
+            });
+            
+            document.getElementById('nextGroupBtn').addEventListener('click', function() {
+                if (currentBaseNameIndex < sortedBaseNames.length - 1) {
+                    const newBaseName = sortedBaseNames[currentBaseNameIndex + 1];
+                    showSamplesForBaseName(newBaseName);
+                }
+            });
+
+            // Prevent background scroll when modal is open
+            function disableScroll() {
+                document.body.style.overflow = 'hidden';
+            }
+            
+            function enableScroll() {
+                document.body.style.overflow = '';
+            }
+
+            // Keyboard navigation
+            document.addEventListener('keydown', function(e) {
+                const samplesModalVisible = document.getElementById('samplesModal').style.display === 'block';
+                const infoModalVisible = document.getElementById('infoModal').style.display === 'block';
+                
+                if (samplesModalVisible && !infoModalVisible) {
+                    // Navigation for samples modal (groups)
+                    if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        if (currentBaseNameIndex > 0) {
+                            const newBaseName = sortedBaseNames[currentBaseNameIndex - 1];
+                            showSamplesForBaseName(newBaseName);
+                        }
+                    } else if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        if (currentBaseNameIndex < sortedBaseNames.length - 1) {
+                            const newBaseName = sortedBaseNames[currentBaseNameIndex + 1];
+                            showSamplesForBaseName(newBaseName);
+                        }
+                    }
+                } else if (infoModalVisible) {
+                    // Navigation for info modal (samples)
+                    if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        if (currentSampleIndex > 0) {
+                            showSampleInfo(currentSampleIndex - 1);
+                        }
+                    } else if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        if (currentSampleIndex < currentSamples.length - 1) {
+                            showSampleInfo(currentSampleIndex + 1);
+                        }
+                    }
+                }
+            });
+
+            // Close Samples Modal
+            document.getElementById('closeSamplesModal').addEventListener('click', function() {
+                document.getElementById('samplesModal').style.display = 'none';
+                enableScroll();
+            });
+
+            // Show Sample Info
+            function showSampleInfo(index) {
+                if (index < 0 || index >= currentSamples.length) return;
+                
+                const sample = currentSamples[index];
+                currentSampleIndex = index;
+                
+                // Update title
+                document.getElementById('infoModalTitle').textContent = `Details: ${sample.sample_id}`;
+                
+                // Render the table with current toggle state
+                renderSampleInfoTable(sample);
+                
+                // Update navigation
+                document.getElementById('sampleNavInfo').textContent = `${index + 1} of ${currentSamples.length}`;
+                document.getElementById('prevSampleBtn').disabled = (index === 0);
+                document.getElementById('nextSampleBtn').disabled = (index === currentSamples.length - 1);
+                
+                // Hide samples modal and show info modal
+                document.getElementById('samplesModal').style.display = 'none';
+                document.getElementById('infoModal').style.display = 'block';
+            }
+            
+            // Render sample info table based on toggle state
+            function renderSampleInfoTable(sample) {
+                const tbody = document.getElementById('infoTableBody');
+                tbody.innerHTML = '';
+                
+                const showEmptyFields = document.getElementById('showEmptyFieldsCheckbox').checked;
+                
+                const fields = [
+                    ['ID', sample.unique_id, false],
+                    ['Sample ID', sample.sample_id, false],
+                    ['QR', sample.QR, true],
+                    ['Organ', sample.organ, true],
+                    ['Procedure', sample.procedure, true],
+                    ['Block', sample.block, true],
+                    ['Diagnosis', sample.preop_diagnosis, true],
+                    ['Site', sample.site, true],
+                    ['Reason for Frozen', sample.reason_for_frozen, true],
+                    ['Interpretation', sample.interpretation, true],
+                    ['Tissue Type', sample.tissue_type, true],
+                    ['Stain Type', sample.stain_type, true],
+                    ['Tissue Preparation', sample.tissue_preparation, true],
+                    ['Image Type', sample.image_type, true],
+                    ['Data Type', sample.data_type, true],
+                    ['Spectrum Type', sample.spectrum_type, true],
+                    ['Directory', sample.directory, true],
+                    ['Filename', sample.filename, true],
+                    ['Bands', sample.bands, true],
+                    ['Dimensions', sample.dimensions, true],
+                    ['Pixel Size', sample.pixel_size, true],
+                    ['Acquisition Time', sample.acquisition_time, true],
+                    ['Has IR', sample.has_IR, true],
+                    ['Has VIS', sample.has_VIS, true],
+                    ['Created By', sample.created_by, false],
+                    ['Created At', sample.created_at, false]
+                ];
+                
+                // Separate NA and non-NA fields
+                const nonNAFields = [];
+                const naFields = [];
+                
+                fields.forEach(([field, value, editable]) => {
+                    const isEmpty = !value || value === 'None' || value === null || value === 'NA';
+                    
+                    // If show empty fields is off and field is empty, skip it
+                    if (!showEmptyFields && isEmpty) {
+                        return;
+                    }
+                    
+                    if (value && value !== 'None' && value !== null) {
+                        if (value === 'NA') {
+                            naFields.push([field, value, editable]);
+                        } else {
+                            nonNAFields.push([field, value, editable]);
+                        }
+                    }
+                });
+                
+                // Render non-NA fields first, then NA fields
+                [...nonNAFields, ...naFields].forEach(([field, value, editable]) => {
+                    const row = document.createElement('tr');
+                    const editBtn = editable ? `
+                        <button class="btn btn-sm" style="padding: 2px 6px; background: none; border: none; cursor: pointer;" 
+                                onclick="editField(${sample.unique_id}, '${field}', this)" title="Edit">
+                            ✏️
+                        </button>
+                    ` : '';
+                    
+                    row.innerHTML = `
+                        <td><b>${field}</b></td>
+                        <td class="field-value" data-field="${field}">${value}</td>
+                        <td>${editBtn}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+            
+            // Show Empty Fields toggle event listener
+            const showEmptyFieldsToggle = document.getElementById('showEmptyFieldsToggle');
+            const showEmptyFieldsCheckbox = document.getElementById('showEmptyFieldsCheckbox');
+            
+            // Make the entire toggle clickable
+            showEmptyFieldsToggle.addEventListener('click', function(e) {
+                if (e.target !== showEmptyFieldsCheckbox) {
+                    showEmptyFieldsCheckbox.checked = !showEmptyFieldsCheckbox.checked;
+                }
+                if (currentSampleIndex >= 0 && currentSampleIndex < currentSamples.length) {
+                    const sample = currentSamples[currentSampleIndex];
+                    renderSampleInfoTable(sample);
+                }
+            });
+            
+            // Also handle direct checkbox clicks
+            showEmptyFieldsCheckbox.addEventListener('change', function() {
+                if (currentSampleIndex >= 0 && currentSampleIndex < currentSamples.length) {
+                    const sample = currentSamples[currentSampleIndex];
+                    renderSampleInfoTable(sample);
+                }
+            });
+
+            // Navigation buttons
+            document.getElementById('prevSampleBtn').addEventListener('click', function() {
+                if (currentSampleIndex > 0) {
+                    showSampleInfo(currentSampleIndex - 1);
+                }
+            });
+
+            document.getElementById('nextSampleBtn').addEventListener('click', function() {
+                if (currentSampleIndex < currentSamples.length - 1) {
+                    showSampleInfo(currentSampleIndex + 1);
+                }
+            });
+
+            // Edit field function
+            window.editField = function(sampleId, fieldName, button) {
+                const row = button.closest('tr');
+                const valueCell = row.querySelector('.field-value');
+                const currentValue = valueCell.textContent;
+                
+                // Replace with input
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = currentValue;
+                input.className = 'form-control';
+                input.style.padding = '4px';
+                
+                valueCell.innerHTML = '';
+                valueCell.appendChild(input);
+                input.focus();
+                
+                // Replace pencil with save/cancel
+                button.innerHTML = '💾';
+                button.title = 'Save';
+                button.onclick = function() {
+                    saveField(sampleId, fieldName, input.value, valueCell, button);
+                };
+                
+                // Add cancel button
+                const cancelBtn = document.createElement('button');
+                cancelBtn.innerHTML = '❌';
+                cancelBtn.className = 'btn btn-sm';
+                cancelBtn.style.cssText = 'padding: 2px 6px; background: none; border: none; cursor: pointer;';
+                cancelBtn.title = 'Cancel';
+                cancelBtn.onclick = function() {
+                    valueCell.textContent = currentValue;
+                    button.innerHTML = '✏️';
+                    button.title = 'Edit';
+                    button.onclick = function() { editField(sampleId, fieldName, button); };
+                    cancelBtn.remove();
+                };
+                button.parentElement.appendChild(cancelBtn);
+                
+                // Save on Enter
+                input.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        saveField(sampleId, fieldName, input.value, valueCell, button);
+                        cancelBtn.remove();
+                    }
+                });
+            };
+            
+            function saveField(sampleId, fieldName, newValue, valueCell, button) {
+                // Save via AJAX without redirecting
+                const originalValue = valueCell.querySelector('input')?.value || valueCell.textContent.trim();
+                
+                // Show saving indicator
+                valueCell.textContent = 'Saving...';
+                valueCell.style.fontStyle = 'italic';
+                valueCell.style.color = '#666';
+                button.textContent = '💾';
+                button.disabled = true;
+                
+                // Map display field names to database field names
+                const fieldMapping = {
+                    'QR': 'QR',
+                    'Organ': 'organ',
+                    'Procedure': 'procedure',
+                    'Block': 'block',
+                    'Diagnosis': 'preop_diagnosis',
+                    'Site': 'site',
+                    'Reason for Frozen': 'reason_for_frozen',
+                    'Interpretation': 'interpretation',
+                    'Tissue Type': 'tissue_type',
+                    'Stain Type': 'stain_type',
+                    'Tissue Preparation': 'tissue_preparation',
+                    'Image Type': 'image_type',
+                    'Data Type': 'data_type',
+                    'Spectrum Type': 'spectrum_type',
+                    'Directory': 'directory',
+                    'Filename': 'filename',
+                    'Bands': 'bands',
+                    'Dimensions': 'dimensions',
+                    'Pixel Size': 'pixel_size',
+                    'Acquisition Time': 'acquisition_time',
+                    'Has IR': 'has_IR',
+                    'Has VIS': 'has_VIS'
+                };
+                
+                const dbFieldName = fieldMapping[fieldName] || fieldName;
+                
+                // Prepare form data
+                const formData = new FormData();
+                formData.append(dbFieldName, newValue);
+                
+                fetch(`/update/${sampleId}`, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(data => {
+                            throw new Error(data.error || 'Update failed');
+                        });
+                    }
+                    return response.json();
+                })
+                .then(() => {
+                    // Update successful
+                    valueCell.textContent = newValue;
+                    valueCell.style.fontStyle = '';
+                    valueCell.style.color = '';
+                    button.textContent = '✏️';
+                    button.title = 'Edit';
+                    button.disabled = false;
+                    button.onclick = function() { editField(sampleId, fieldName, button); };
+                    
+                    // Update the local data structure
+                    if (currentSamples[currentSampleIndex]) {
+                        currentSamples[currentSampleIndex][dbFieldName] = newValue;
+                        // Also update in the main grouped data
+                        if (groupedSamplesData[currentBaseName]) {
+                            const sampleInGroup = groupedSamplesData[currentBaseName].find(s => s.unique_id === sampleId);
+                            if (sampleInGroup) {
+                                sampleInGroup[dbFieldName] = newValue;
+                            }
+                        }
+                    }
+                })
+                .catch(error => {
+                    // Update failed
+                    valueCell.textContent = originalValue;
+                    valueCell.style.fontStyle = '';
+                    valueCell.style.color = 'red';
+                    button.textContent = '✏️';
+                    button.title = 'Edit';
+                    button.disabled = false;
+                    button.onclick = function() { editField(sampleId, fieldName, button); };
+                    alert('Failed to update field: ' + error.message);
+                    
+                    // Reset color after showing error
+                    setTimeout(() => {
+                        valueCell.style.color = '';
+                    }, 2000);
+                });
+            }
+
+            // Close Info Modal (closes everything)
+            document.getElementById('closeInfoModal').addEventListener('click', function() {
+                document.getElementById('infoModal').style.display = 'none';
+                document.getElementById('samplesModal').style.display = 'none';
+                enableScroll();
+            });
+            
+            // Back to Samples button
+            document.getElementById('backToSamplesBtn').addEventListener('click', function() {
+                document.getElementById('infoModal').style.display = 'none';
+                document.getElementById('samplesModal').style.display = 'block';
+            });
+
+            // Close modals when clicking outside
+            window.addEventListener('click', function(event) {
+                const samplesModal = document.getElementById('samplesModal');
+                const infoModal = document.getElementById('infoModal');
+                
+                if (event.target === samplesModal) {
+                    samplesModal.style.display = 'none';
+                    enableScroll();
+                }
+                if (event.target === infoModal) {
+                    infoModal.style.display = 'none';
+                    samplesModal.style.display = 'none';
+                    enableScroll();
+                }
+            });
+
+            // Search functionality for grouped table
+            document.getElementById('tableSearch').addEventListener('keyup', function() {
+                filterGroupedTable();
+            });
+            </script>
+        </div>
+{% endblock %}

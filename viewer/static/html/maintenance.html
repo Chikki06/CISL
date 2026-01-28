@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block content %}
+<head>
+   <title>System Maintenance</title>
+</head>
+<body>
+    <div class="container-fluid">
+        <h1>System Maintenance</h1>
+
+        <!-- Alert area for messages -->
+        <div id="alert-area"></div>
+
+        <!-- Audit Log -->
+        <div class="card">
+            <div class="card-header">
+                <h3>Recent Activity (Last 50 Actions)</h3>
+                <p><small>Actions can be undone within 24 hours. Undone actions are shown with reduced opacity.</small></p>
+            </div>
+            <div class="card-body">
+                <div class="table-container">
+                    <table class="table table-data">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Action</th>
+                                <th>Table</th>
+                                <th>Record ID</th>
+                                <th>User</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for audit in audits %}
+                            <tr {% if audit.is_undone %}class="undone-row"{% endif %}>
+                                <td>{{ audit.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                                <td>
+                                    <span class="badge 
+                                    {% if audit.action == 'CREATE' %}badge-success
+                                    {% elif audit.action == 'UPDATE' %}badge-warning
+                                    {% elif audit.action == 'DELETE' %}badge-danger
+                                    {% elif audit.action == 'UNDO' %}badge-info
+                                    {% endif %}">
+                                        {{ audit.action }}
+                                        {% if audit.is_undone and audit.action != 'UNDO' %} (UNDONE){% endif %}
+                                    </span>
+                                </td>
+                                <td>{{ audit.table_name }}</td>
+                                <td>{{ audit.record_id }}</td>
+                                <td>{{ audit.user_display }}</td>
+                                <td>
+                                    {% if audit.action != 'UNDO' %}
+                                        <button class="undo-btn" 
+                                                data-audit-id="{{ audit.id }}"
+                                                {% if not audit.can_undo or audit.is_undone %}disabled{% endif %}
+                                                title="{% if audit.is_undone %}Already undone{% elif not audit.can_undo %}Cannot undo (>24h old or unsupported action){% else %}Click to undo this action{% endif %}">
+                                            Undo
+                                        </button>
+                                    {% endif %}
+                                    
+                                    {% if audit.old_values or audit.new_values %}
+                                        <button class="details-btn" onclick="showDetails({{ audit.id }})">
+                                            Details
+                                        </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="button-section">
+            <button class="btn-custom" onclick="window.location.href='{{ url_for('tissue_images') }}'">
+                Back to Database
+            </button>
+        </div>
+    </div>
+
+    <!-- Details Modal -->
+    <div id="detailsModal" class="details-modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h3>Action Details</h3>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        // Undo functionality
+        document.querySelectorAll('.undo-btn:not(:disabled)').forEach(button => {
+            button.addEventListener('click', function() {
+                const auditId = this.dataset.auditId;
+                
+                if (confirm('Are you sure you want to undo this action? This cannot be reversed.')) {
+                    this.disabled = true;
+                    this.textContent = 'Undoing...';
+                    
+                    fetch(`/undo/${auditId}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            showAlert('success', data.message);
+                            // Mark row as undone
+                            this.closest('tr').classList.add('undone-row');
+                            this.textContent = 'Undone';
+                        } else {
+                            showAlert('danger', data.error);
+                            this.disabled = false;
+                            this.textContent = 'Undo';
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        showAlert('danger', 'Network error occurred while undoing action');
+                        this.disabled = false;
+                        this.textContent = 'Undo';
+                    });
+                }
+            });
+        });
+
+        // Show alert function
+        function showAlert(type, message) {
+            const alertArea = document.getElementById('alert-area');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            
+            alertArea.appendChild(alert);
+            
+            // Remove alert after 5 seconds
+            setTimeout(() => {
+                alert.remove();
+            }, 5000);
+        }
+
+        // Details modal functionality
+        const modal = document.getElementById('detailsModal');
+        const span = document.getElementsByClassName('close')[0];
+
+        // Store audit data for details
+        const auditDetails = {
+            {% for audit in audits %}
+            {{ audit.id }}: {
+                'timestamp': '{{ audit.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}',
+                'action': '{{ audit.action }}',
+                'table_name': '{{ audit.table_name }}',
+                'record_id': {{ audit.record_id }},
+                'user_id': {{ audit.user_id or 'null' }},
+                'old_values': {{ audit.old_values|safe if audit.old_values else 'null' }},
+                'new_values': {{ audit.new_values|safe if audit.new_values else 'null' }}
+            }{% if not loop.last %},{% endif %}
+            {% endfor %}
+        };
+
+        function showDetails(auditId) {
+            const details = auditDetails[auditId];
+            let content = `
+                <p><strong>Timestamp:</strong> ${details.timestamp}</p>
+                <p><strong>Action:</strong> ${details.action}</p>
+                <p><strong>Table:</strong> ${details.table_name}</p>
+                <p><strong>Record ID:</strong> ${details.record_id}</p>
+                <p><strong>User ID:</strong> ${details.user_id || 'System'}</p>
+            `;
+            
+            if (details.old_values) {
+                content += `
+                    <h4>Old Values:</h4>
+                    <div class="json-display">${JSON.stringify(details.old_values, null, 2)}</div>
+                `;
+            }
+            
+            if (details.new_values) {
+                content += `
+                    <h4>New Values:</h4>
+                    <div class="json-display">${JSON.stringify(details.new_values, null, 2)}</div>
+                `;
+            }
+            
+            document.getElementById('modal-body').innerHTML = content;
+            modal.style.display = 'block';
+        }
+
+        // Close modal when clicking X
+        span.onclick = function() {
+            modal.style.display = 'none';
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block content %}
+<script src="/js/print.js" ></script>
+<script src="/js/BrowserPrint-3.1.250.min.js"></script>
+
+<div class="qr-success-page">
+    <div class="success-content">
+        <h2>QR Codes Generated Successfully!</h2>
+        <small>Generated QR codes:</small>
+        <ul id="barcode-list">
+        {% for code in new_qrs %}
+            <li>{{ code }}</li>
+        {% endfor %}
+        </ul>
+        <button onclick="printBarcodes('{{ encoded }}')" class="btn-custom">Print All Barcodes</button>
+        <div style="margin-top:1em;">
+            <strong>Share this link to print from another device:</strong>
+            <br>
+            <a href="{{ share_url }}" target="_blank">{{ share_url }}</a>
+        </div>
+    </div>
+
+    <section class="print-steps">
+        <h3>Steps to Print QR Codes</h3>
+        <ol>
+            <li>
+                <strong>Download and install</strong>
+                <a href="https://www.zebra.com/us/en/support-downloads/software/printer-software/printer-setup-utilities.html" target="_blank" rel="noopener">Zebra Printer Setup Utilities</a>
+            </li>
+            <li>
+                <strong>Download and install</strong>
+                <a href="https://www.zebra.com/us/en/support-downloads/software/printer-software/browser-print.html" target="_blank" rel="noopener">Zebra Browser Print</a>
+            </li>
+            <li>
+                <strong>Connect your Zebra Printer</strong> via USB or network.
+            </li>
+            <li>
+                <strong>Click "Print All Barcodes"</strong> above, then click <strong>Yes</strong> to allow <span class="site-host">cisl-inference.beckman.illinois.edu</span> to connect to your Zebra Devices.
+            </li>
+        </ol>
+    </section>
+</div>
+{% endblock %}

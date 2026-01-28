@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+{% block content %}
+        <div class="container-fluid">
+            <h3>Summary of Data:</h3>
+            <div class="table-container">
+                <table id="DataSummary" class="table">
+                    <thead>
+                        <tr id="header-row">
+                            <th>Unique Samples</th>
+                            <th>Procedures</th>
+                            <th>Organs</th>
+                            <th>Blocks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>{{ unique_samples }}</td>
+                            <td>{{ procedures }}</td>
+                            <td>{{ organs }}</td>
+                            <td>{{ blocks }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>Detailed View:</h3>
+            <div class="table-controls">
+                <div class="table-controls__section">
+                    <div class="table-controls__title">Search</div>
+                    <input type="text" id="detailedSearch" class="form-control table-controls__search" placeholder="Search in table...">
+                </div>
+                <div class="table-controls__section">
+                    <div class="table-controls__title">Column Visibility</div>
+                    <div id="columnToggles" class="column-visibility">
+                        <div class="column-toggle special-toggle">
+                            <input type="checkbox" id="toggle_available" checked="checked">
+                            <label class="column-toggle__label" for="toggle_available">Show Available Images Only</label>
+                        </div>
+                        <!-- Column toggles will be added here by JavaScript -->
+                    </div>
+                </div>
+            </div>
+            <div class="table-container">
+                <table id="Tissue_data" class="table table-hover table-data">
+                    <thead>
+                        <tr id="header-row">
+                            <th scope="col">ID</th>
+                            <th scope="col">
+                                <a href='/sync_all' class="btn btn-warning btn-sm py-0">Sync All</a>
+                                sync path
+                            </th>
+                            <th>Sample ID</th>
+                            <th>QR</th>
+                            <th>Organ</th>
+                            <th scope="col">Procedure</th>
+                            <th scope="col">Block</th>
+                            <th scope="col">Diagnosis</th>
+                            <th scope="col">Site</th>
+                            <th scope="col">Reason for Frozen</th>
+                            <th scope="col">Interpretation</th>
+                            <th scope="col">Tissue Preparation</th>
+                            <th scope="col">Tissue Type</th>
+                            <th scope="col">Stain Type</th>
+                            <th scope="col">Image Type</th>
+                            <th scope="col">Data Type</th>
+                            <th scope="col">Spectrum Type</th>
+                            <th scope="col">Directory</th>
+                            <th scope="col">Filename</th>
+                            <th scope="col">Bands</th>
+                            <th scope="col">Dimensions</th>
+                            <th scope="col">Pixel Size</th>
+                            <th scope="col">Acquired at</th>
+                            <th scope="col">IR</th>
+                            <th scope="col">VIS</th>
+                            <th scope="col">Created by</th>
+                            <th scope="col">Created at</th>
+                            <th scope="col">Update Sample</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row_num in range(row_count) %}
+                            {% set image = images[row_num] %}
+                            <tr>
+                                <td id="unique_id"><b>{{image.unique_id}}</b></td> 
+                                <td>
+                                    {% if image.sync_path %}
+                                        <a href='/sync_me/{{image.unique_id}}' class="btn btn-success btn-sm py-0">Exists</a>
+                                    {% else %}
+                                        <a href='/sync_me/{{image.unique_id}}' class="btn btn-danger btn-sm py-0">DNE</a> 
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if image.sample_id in available_models %}
+                                        {% if image.image_type == 'VIS' and 1 in available_models[image.sample_id] %}
+                                            <a href="/?image={{ image.sample_id }}&model_type=1" class="sample-link">{{image.sample_id}} (IR+VIS)</a>
+                                        {% elif image.image_type == 'IR' and 0 in available_models[image.sample_id] %}
+                                            <a href="/?image={{ image.sample_id }}&model_type=0" class="sample-link">{{image.sample_id}} (IR)</a>
+                                        {% else %}
+                                            {{image.sample_id}}
+                                        {% endif %}
+                                    {% else %}
+                                        {{image.sample_id}}
+                                    {% endif %}
+                                </td>
+                                <td>{{image.QR}}</td>
+                                <td>{{image.organ}}</td>
+                                <td>{{image.procedure}}</td>
+                                <td>{{image.block}}</td>
+                                <td>{{image.preop_diagnosis}}</td>
+                                <td>{{image.site}}</td>
+                                <td>{{image.reason_for_frozen}}</td>
+                                <td>{{image.interpretation}}</td>
+                                <td>{{image.tissue_preparation}}</td>
+                                <td>{{image.tissue_type}}</td>
+                                <td>{{image.stain_type}}</td>
+                                <td>{{image.image_type}}</td>
+                                <td>{{image.data_type}}</td>
+                                <td>{{image.spectrum_type}}</td>
+                                <td>{{image.directory}}</td>
+                                <td>{{image.filename}}</td>
+                                <td><div class="bands-cell">{{image.bands}}</div></td>
+                                <td>{{image.dimensions}}</td>
+                                <td>{{image.pixel_size}}</td>
+                                <td>{{image.acquisition_time}}</td>
+                                <td>{{image.has_IR}}</td>
+                                <td>{{image.has_VIS}}</td>
+                                <td>{{image.created_by}}</td>
+                                <td>{{image.created_at}}</td>
+                                <td>
+                                    <a href="/update/{{image.unique_id}}" class="btn btn-info btn-sm py-0">Update</a>
+                                    <button type="button" class="btn btn-info btn-sm py-0 delete-entry-btn" style="background-color:red;" data-unique-id="{{image.unique_id}}">Delete entry</button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <script src="{{ url_for('static', filename='js/table-controls.js') }}"></script>
+            <script>
+            const availableModels = {{ available_models|tojson }};
+            
+            // Delete functionality
+            document.addEventListener('DOMContentLoaded', function() {
+                // Delete button functionality
+                document.querySelectorAll('.delete-entry-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const uniqueId = this.dataset.uniqueId;
+                        if (confirm('Are you sure you want to delete this entry?')) {
+                            fetch(`/delete/${uniqueId}`, {
+                                method: 'POST',
+                                headers: {
+                                    'X-Requested-With': 'XMLHttpRequest',
+                                    'Content-Type': 'application/json'
+                                }
+                            })
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data.success) {
+                                    window.location.reload();
+                                } else {
+                                    alert('Error deleting entry: ' + (data.error || 'Unknown error'));
+                                }
+                            })
+                            .catch(error => {
+                                alert('Error deleting entry: ' + error);
+                            });
+                        }
+                    });
+                });
+            });
+            </script>
+        </div>
+{% endblock %}

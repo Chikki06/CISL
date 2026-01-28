@@ -1,0 +1,139 @@
+# =============================================================================
+# SENSITIVE DATA - NEVER COMMIT THESE
+# =============================================================================
+
+# Firebase configuration (contains API keys and private keys)
+firebase_config.py
+**/firebase_config.py
+!firebase_config.py.example
+!**/firebase_config.py.example
+privatekey.json
+**/privatekey.json
+*.pem
+
+# Environment variables and secrets
+.env
+.env.*
+*.env
+secrets.json
+credentials.json
+
+# =============================================================================
+# DATABASE FILES
+# =============================================================================
+*.db
+*.db.*
+*.sqlite
+*.sqlite3
+instance/
+migrations/
+
+# =============================================================================
+# PYTHON
+# =============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+*.manifest
+*.spec
+
+# Virtual environments
+venv/
+ENV/
+env/
+.venv/
+
+# =============================================================================
+# IDE AND EDITOR
+# =============================================================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# =============================================================================
+# PROJECT SPECIFIC - LARGE DATA FILES
+# =============================================================================
+
+# Image and data files (too large for git)
+*.jpg
+*.jpeg
+*.png
+*.tif
+*.tiff
+*.bsq
+*.hdr
+*.bip
+*.bil
+*.dat
+*.img
+
+# Model files (large binary files)
+saved_models/
+*.pth
+*.onnx
+*.engine
+*.ts
+*.pt
+calibration.cache
+
+# Data directories
+files/
+files2/
+thumbnail/
+imagesT/
+
+# =============================================================================
+# LOGS AND TEMPORARY FILES
+# =============================================================================
+*.log
+logs/
+profiler_logs/
+*.csv
+
+# Keep specific CSVs if needed
+!requirements.csv
+
+# =============================================================================
+# BUILD ARTIFACTS
+# =============================================================================
+bin/
+obj/
+build/
+dist/
+*.exe
+
+# =============================================================================
+# WORKSPACE FILES
+# =============================================================================
+*.code-workspace
+
+# =============================================================================
+# MISCELLANEOUS
+# =============================================================================
+to akshat/
+*.cache
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
